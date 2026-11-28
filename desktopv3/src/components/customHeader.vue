@@ -3,6 +3,11 @@ import { onMounted } from "vue";
 import fullscreenIcon from "../assets/fullscreen-icon.svg";
 import quitIcon from "../assets/quit-icon.svg";
 
+defineProps({
+  chatName: { type: String, default: "" },
+  chatDesc: { type: String, default: "" },
+});
+
 let isTauri = Boolean(window.__TAURI_INTERNALS__);
 let currentWindow;
 
@@ -66,12 +71,20 @@ function startDragging() {
           <img :src="quitIcon" class="icon" alt="Quit" />
         </button>
       </div>
+      <div v-if="chatName || chatDesc" class="chat-details">
+        <strong class="chat-name">{{ chatName }}</strong>
+        <span v-if="chatDesc" class="chat-description">{{ chatDesc }}</span>
+      </div>
     </header>
   </template>
 </template>
 
 <style scoped>
 header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
   background-color: var(--theme-gray);
   position: sticky;
   padding: 5px;
@@ -87,9 +100,35 @@ header {
 
 .app-controls {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: flex-start;
   min-height: 20px;
+}
+
+.chat-details {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.chat-name,
+.chat-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-name {
+  flex: 0 1 auto;
+}
+
+.chat-description {
+  flex: 1 1 auto;
+  opacity: 0.75;
 }
 
 header .icon {

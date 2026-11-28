@@ -9,6 +9,7 @@ import { delete_chat } from "../api/requests/delete_chat.js";
 import { create_chat } from "../api/requests/create_chat.js";
 import { update_chat } from "../api/requests/update_chat.js";
 import { generateUuid } from "../api/client.js";
+import { getChatMetadata } from "../util/chatMetadata.js";
 
 const chat1 = new Chat(generateUuid(), "test", "test chat");
 const chats = ref([chat1]);
@@ -19,13 +20,13 @@ const props = defineProps({
   current_user_id: String,
 });
 
-const emit = defineEmits([
-  "select_chat"
-]);
+const emit = defineEmits(["select_chat", "chat_metadata", "selected_chat"]);
 
 onMounted(async () => {
-  chats.value = get_cache("chats");
-  selectedChatId.value = get_cache('lastSelectedChat') ? get_cache('lastSelectedChat') : '';
+  chats.value = get_cache("chats") || [];
+  selectedChatId.value = get_cache("lastSelectedChat") || "";
+  emitSelectedChat();
+  emitSelectedChatMetadata();
   console.debug("Getting Chats FROM cache", chats.value);
   await updateChat();
   setInterval(async () => { await updateChat() }, 5000);
@@ -46,21 +47,36 @@ async function updateChat() {
       : [];
 
     set_cache("chats", chats.value);
-    const selected = chats.value.find((chat) => chat.chatId === selectedChatId.value);
-    if (selected) emit("select_chat", selected);
-    else if (selectedChatId.value) emit("select_chat", null);
+    emitSelectedChat();
+    emitSelectedChatMetadata();
   } catch (error) {
     console.error("Failed to load chats", error);
 
-    chats.value = get_cache("chats"); 
+    chats.value = get_cache("chats") || [];
+    emitSelectedChatMetadata();
   }
+}
+
+function emitSelectedChat() {
+  const selected = chats.value.find((chat) => chat.chatId === selectedChatId.value);
+  if (!selected && selectedChatId.value) {
+    selectedChatId.value = "";
+    set_cache("lastSelectedChat", "");
+    emit("select_chat", "");
+  }
+  emit("selected_chat", selected || null);
+}
+
+function emitSelectedChatMetadata() {
+  emit("chat_metadata", getChatMetadata(chats.value, selectedChatId.value));
 }
 
 function chooseChat(chatId) {
   selectedChatId.value = chatId || "";
   set_cache("lastSelectedChat", selectedChatId.value);
-  const selected = chats.value.find((chat) => chat.chatId === selectedChatId.value);
-  emit("select_chat", selected || null)
+  emit("select_chat", selectedChatId.value);
+  emitSelectedChat();
+  emitSelectedChatMetadata();
 }
 
 function openChatCreationDialog() {
@@ -146,11 +162,13 @@ async function deleteChat(chat) {
           @create="createChat($event.chatName, $event.chatDesc)"
         />
         <div class="add-chat-button-wrapper">
-          <div
+          <button
             class="add-chat-button"
+            type="button"
+            aria-label="Create chat"
             @click="openChatCreationDialog">
-            <p>+</p>
-          </div>
+            <span aria-hidden="true">+</span>
+          </button>
         </div>
       </div>
     </div>
@@ -226,8 +244,10 @@ async function deleteChat(chat) {
 
 .add-chat-button {
   border-radius: 50%;
-  width: 4em;
-  height: 4em;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  margin: 0;
   background-color: var(--theme-light-gray);
   display: flex;
   align-items: center;
@@ -236,8 +256,9 @@ async function deleteChat(chat) {
   animation: fadeInTop 0.5s ease-in-out;
 }
 
-.add-chat-button p {
-  font-size: 4em;
+.add-chat-button span {
+  font-size: 2.5rem;
+  line-height: 1;
 }
 
 .chats-placeholder-text-wrapper {
@@ -254,9 +275,5 @@ async function deleteChat(chat) {
   font-size: 0.9em;
 }
 
-@media (max-width: 500px) {
-  .sidebar {
-    display: none;
-  }
-}
+
 </style>
