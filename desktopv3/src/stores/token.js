@@ -1,4 +1,4 @@
-import { TOKEN_STORAGE_KEY } from "./locations";
+import { TOKEN_STORAGE_KEY } from "./locations.js";
 
 export function save_token(token) {
   try {

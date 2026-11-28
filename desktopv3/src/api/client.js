@@ -1,5 +1,5 @@
-import { BASE_SERVER_URL } from "../config/config"
-import { clear_token, get_token } from "../stores/token"
+import { BASE_SERVER_URL } from "../config/config.js"
+import { clear_token, get_token } from "../stores/token.js"
 
 function createRequestHeaders(options = {}) {
   const token = get_token();

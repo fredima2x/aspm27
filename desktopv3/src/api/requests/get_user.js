@@ -1,4 +1,4 @@
-import { apiFetch } from "../client";
+import { apiFetch } from "../client.js";
 
 export function get_user(identifier) {
     function get_path(identifier) {
