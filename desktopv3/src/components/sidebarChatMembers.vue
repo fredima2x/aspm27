@@ -1,7 +1,6 @@
 <script setup>
 import { ref, watch } from "vue";
 import { get_chat_members, remove_chat_member } from "../api/requests/chat_members.js";
-import { BasicUser } from "../models/BasicUser.js";
 
 const props = defineProps({
   chatId: String,
