@@ -119,7 +119,59 @@ pub async fn is_user_in_chat(
     }
 }
 
-pub async fn update_chat(chat_id: Uuid,chat_name: &str, chat_desc: &str, pool: SqlitePool) -> Result<(), sqlx::Error> {
+#[cfg(test)]
+mod picture_tests {
+    use super::{chat_create, chat_get, chat_set_picture};
+    use crate::libs::db::setup::setup;
+    use sqlx::sqlite::SqlitePoolOptions;
+
+    #[tokio::test]
+    async fn chat_picture_mutations_increment_version_and_clear_key() {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        setup(pool.clone()).await;
+        let chat_id = chat_create("Picture Chat", "", pool.clone()).await.unwrap();
+
+        let uploaded_version = chat_set_picture(chat_id, Some("opaque-key"), pool.clone())
+            .await
+            .unwrap();
+        let uploaded_chat = chat_get(chat_id, pool.clone()).await.unwrap();
+        assert_eq!(uploaded_version, 1);
+        assert_eq!(
+            uploaded_chat.chat_picture_key.as_deref(),
+            Some("opaque-key")
+        );
+
+        let removed_version = chat_set_picture(chat_id, None, pool.clone()).await.unwrap();
+        let removed_chat = chat_get(chat_id, pool).await.unwrap();
+        assert_eq!(removed_version, 2);
+        assert_eq!(removed_chat.chat_picture_key, None);
+    }
+}
+
+pub async fn chat_set_picture(
+    chat_id: Uuid,
+    key: Option<&str>,
+    pool: SqlitePool,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar::<_, i64>(
+        "UPDATE chats SET chat_picture_key = ?, chat_picture_v = chat_picture_v + 1 WHERE id = ? AND soft_delete = FALSE RETURNING chat_picture_v",
+    )
+    .bind(key)
+    .bind(chat_id)
+    .fetch_one(&pool)
+    .await
+}
+
+pub async fn update_chat(
+    chat_id: Uuid,
+    chat_name: &str,
+    chat_desc: &str,
+    pool: SqlitePool,
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE chats SET chat_name = ?, chat_desc = ? WHERE id = ? AND soft_delete = FALSE",
     )

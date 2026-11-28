@@ -5,16 +5,28 @@ import get_messages from "../api/requests/get_messages.js";
 import { get_cache, set_cache } from "../stores/cache.js";
 import send_message from "../api/requests/send_message.js";
 import { get_user } from "../api/requests/get_user.js";
+import {
+  fetchChatPicture,
+  removeChatPicture,
+  uploadChatPicture,
+} from "../api/requests/pictures.js";
 
 const messages = ref([]);
 const message_input = ref("");
 const message_list = ref("");
-const userCache = ref({});
+const pictureUrl = ref("");
+const pictureError = ref("");
+const pictureBusy = ref(false);
+
+let pictureRequestId = 0;
 
 const props = defineProps({
   current_user: Object,
   selected_chat_id: String,
+  selected_chat: Object,
 });
+
+const emit = defineEmits(["picture-updated"]);
 
 let interval;
 
@@ -29,7 +41,69 @@ onMounted(async () => {
 
 onUnmounted(() => {
   clearInterval(interval);
+  if (pictureUrl.value) URL.revokeObjectURL(pictureUrl.value);
 });
+
+watch(
+  () => [props.selected_chat?.chatId, props.selected_chat?.chatPictureKey, props.selected_chat?.chatPictureVersion],
+  async ([chatId, pictureKey]) => {
+    const requestId = ++pictureRequestId;
+    if (pictureUrl.value) URL.revokeObjectURL(pictureUrl.value);
+    pictureUrl.value = "";
+    pictureError.value = "";
+    if (!chatId || !pictureKey) return;
+    try {
+      const blob = await fetchChatPicture(chatId, props.selected_chat?.chatPictureVersion);
+      if (requestId === pictureRequestId) pictureUrl.value = URL.createObjectURL(blob);
+    } catch {
+      pictureError.value = "Could not load this chat picture.";
+    }
+  },
+  { immediate: true },
+);
+
+function fallbackColor(identity) {
+  let hash = 0;
+  for (const character of identity || "chat") {
+    hash = (hash * 31 + character.codePointAt(0)) | 0;
+  }
+  return `hsl(${Math.abs(hash) % 360} 58% 42%)`;
+}
+
+async function uploadPicture(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file || !props.selected_chat_id) return;
+  pictureBusy.value = true;
+  pictureError.value = "";
+  try {
+    const response = await uploadChatPicture(props.selected_chat_id, file);
+    if (!response.raw.ok) throw new Error("Upload rejected");
+    emit("picture-updated", response.body);
+  } catch {
+    pictureError.value = "Could not upload the picture. Use a JPEG, PNG, or WebP image smaller than 5 MB.";
+  } finally {
+    pictureBusy.value = false;
+  }
+}
+
+async function removePicture() {
+  if (!props.selected_chat_id) return;
+  pictureBusy.value = true;
+  pictureError.value = "";
+  try {
+    const response = await removeChatPicture(props.selected_chat_id);
+    if (!response.raw.ok) throw new Error("Removal failed");
+    emit("picture-updated", {
+      chat_picture_key: null,
+      chat_picture_v: (props.selected_chat?.chatPictureVersion || 0) + 1,
+    });
+  } catch {
+    pictureError.value = "Could not remove the chat picture.";
+  } finally {
+    pictureBusy.value = false;
+  }
+}
 
 watch(
   () => props.selected_chat_id,
@@ -108,7 +182,31 @@ async function get_message_owner(id) {
 
 <template>
   <div class="content-panel">
-    <div class="profile-panel widget"></div>
+    <div v-if="selected_chat" class="profile-panel widget">
+      <div class="chat-picture-control">
+        <div
+          class="chat-picture"
+          :style="{ backgroundColor: fallbackColor(selected_chat.chatId) }"
+          role="img"
+          :aria-label="selected_chat.chatPictureKey ? `${selected_chat.chatName} picture` : `${selected_chat.chatName} picture fallback`"
+        >
+          <img v-if="pictureUrl" :src="pictureUrl" alt="" />
+          <span v-else>{{ Array.from(selected_chat.chatName || 'C')[0]?.toLocaleUpperCase() }}</span>
+        </div>
+        <div class="picture-actions">
+          <label class="picture-action">
+            Upload picture
+            <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="pictureBusy" @change="uploadPicture" />
+          </label>
+          <button v-if="selected_chat.chatPictureKey" type="button" class="picture-action" :disabled="pictureBusy" @click="removePicture">Remove picture</button>
+        </div>
+      </div>
+      <div class="chat-picture-title">
+        <strong>{{ selected_chat.chatName }}</strong>
+        <span v-if="pictureError" role="alert">{{ pictureError }}</span>
+      </div>
+    </div>
+    <div v-else class="profile-panel widget"></div>
 
     <div class="message-panel widget">
       <template v-if="selected_chat_id">
@@ -246,5 +344,91 @@ async function get_message_owner(id) {
   min-width: 0;
   width: auto;
   margin-bottom: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.chat-picture-control {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.chat-picture {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: white;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.chat-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picture-actions {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: calc(100% - 2px);
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--theme-gray);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 120ms ease;
+}
+
+.chat-picture-control:hover .picture-actions,
+.chat-picture-control:focus-within .picture-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.picture-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid var(--theme-primary);
+  border-radius: 6px;
+  color: var(--theme-white);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.picture-action input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.chat-picture-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--theme-white);
+}
+
+.chat-picture-title span {
+  color: #ffb4b4;
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture-actions {
+    transition: none;
+  }
 }
 </style>

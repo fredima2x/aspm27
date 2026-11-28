@@ -1,12 +1,15 @@
 use axum::{
     Router,
+    extract::DefaultBodyLimit,
     routing::{get, post},
 };
 use tower_http::cors::CorsLayer;
 use tracing_subscriber::EnvFilter;
 
 mod libs;
-use crate::libs::{config::load_config, db::utility::get_pool, handler, models::app_state::AppState};
+use crate::libs::{
+    config::load_config, db::utility::get_pool, handler, models::app_state::AppState,
+};
 
 #[tokio::main]
 async fn main() {
@@ -66,7 +69,25 @@ async fn main() {
             "/users/id/{id}",
             get(handler::users::get_user_by_id).delete(handler::users::delete_user),
         )
+        .route(
+            "/users/id/{id}/picture",
+            get(handler::avatars::get_user_picture),
+        )
         .route("/users/name/{name}", get(handler::users::get_user_by_name))
+        .route(
+            "/profile/picture",
+            get(handler::avatars::get_profile_picture)
+                .post(handler::avatars::upload_profile_picture)
+                .delete(handler::avatars::remove_profile_picture)
+                .layer(DefaultBodyLimit::max(6 * 1024 * 1024)),
+        )
+        .route(
+            "/chats/{chat_id}/picture",
+            get(handler::avatars::get_chat_picture)
+                .post(handler::avatars::upload_chat_picture)
+                .delete(handler::avatars::remove_chat_picture)
+                .layer(DefaultBodyLimit::max(6 * 1024 * 1024)),
+        )
         .route(
             "/profile",
             get(handler::profile::get_profile).put(handler::profile::update_profile),

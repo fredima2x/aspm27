@@ -27,6 +27,7 @@ onMounted(async () => {
   chats.value = get_cache("chats");
   selectedChatId.value = get_cache('lastSelectedChat') ? get_cache('lastSelectedChat') : '';
   console.debug("Getting Chats FROM cache", chats.value);
+  await updateChat();
   setInterval(async () => { await updateChat() }, 5000);
 });
 
@@ -38,11 +39,16 @@ async function updateChat() {
           chatId: chat.id,
           chatName: chat.chat_name,
           chatDesc: chat.chat_desc,
+          chatPictureKey: chat.chat_picture_key,
+          chatPictureVersion: chat.chat_picture_v,
           createdAt: chat.created_at,
         }))
       : [];
 
     set_cache("chats", chats.value);
+    const selected = chats.value.find((chat) => chat.chatId === selectedChatId.value);
+    if (selected) emit("select_chat", selected);
+    else if (selectedChatId.value) emit("select_chat", null);
   } catch (error) {
     console.error("Failed to load chats", error);
 
@@ -51,9 +57,10 @@ async function updateChat() {
 }
 
 function chooseChat(chatId) {
-  selectedChatId.value = chatId ? chatId : get_cache('lastSelectedChat');
+  selectedChatId.value = chatId || "";
   set_cache("lastSelectedChat", selectedChatId.value);
-  emit("select_chat", chatId)
+  const selected = chats.value.find((chat) => chat.chatId === selectedChatId.value);
+  emit("select_chat", selected || null)
 }
 
 function openChatCreationDialog() {

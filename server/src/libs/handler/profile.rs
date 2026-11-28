@@ -1,8 +1,14 @@
 use crate::libs::{
-    auth, check, db, error::{self, db_err}, models::{
+    auth, check, db,
+    error::{self, db_err},
+    models::{
         api::{
-            requests::{LogoutRequest, SimpleSendUserRequest, UpdateProfileRequest}, responses::{GetProfileResponse, LoginResponse},
-        }, app_state::AppState, db_objects::BasicUser, misc::AuthenticatedUser,
+            requests::{LogoutRequest, SimpleSendUserRequest, UpdateProfileRequest},
+            responses::{GetProfileResponse, LoginResponse},
+        },
+        app_state::AppState,
+        db_objects::BasicUser,
+        misc::AuthenticatedUser,
     },
 };
 use axum::http::StatusCode;
@@ -63,6 +69,8 @@ pub async fn update_profile(
             id: user.id,
             username: body.user.username,
             display_name: body.user.display_name,
+            avatar_key: None,
+            avatar_v: 0,
         },
         auth::hash_password(&body.user.password),
         state.db.clone(),
@@ -95,10 +103,14 @@ pub async fn logout(
 ) -> Result<Json<LoginResponse>, StatusCode> {
     tracing::info!("Logging Out User now");
     if body.logout_all_devices {
-        db::session::delete_all_sessions(user.id, state.db.clone()).await.map_err(db_err)?;
+        db::session::delete_all_sessions(user.id, state.db.clone())
+            .await
+            .map_err(db_err)?;
     } else {
-        db::session::delete_session(user.session_id, state.db.clone()).await.map_err(db_err)?;
-    } 
+        db::session::delete_session(user.session_id, state.db.clone())
+            .await
+            .map_err(db_err)?;
+    }
     if body.send_new_token {
         let session_id = db::session::create_session(user.id, state.db.clone())
             .await
@@ -111,6 +123,8 @@ pub async fn logout(
             token_string: token_string,
         }))
     } else {
-        Ok(Json(LoginResponse { token_string: String::new() }))
+        Ok(Json(LoginResponse {
+            token_string: String::new(),
+        }))
     }
 }

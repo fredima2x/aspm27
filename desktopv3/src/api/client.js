@@ -1,13 +1,25 @@
 import { BASE_SERVER_URL } from "../config/config"
 import { clear_token, get_token } from "../stores/token"
 
-export async function apiFetch(endpoint, options = {}) {
+function createRequestHeaders(options = {}) {
   const token = get_token();
-  const requestHeaders = {
-    "Content-Type": "application/json",
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  return {
+    ...(!isFormData ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(options.headers || {})
+    ...(options.headers || {}),
   };
+}
+
+function handleUnauthorized(response, endpoint) {
+  if (response.status === 401 && endpoint !== "/login") {
+    clear_token();
+    window.location.hash = "#/login";
+  }
+}
+
+export async function apiFetch(endpoint, options = {}) {
+  const requestHeaders = createRequestHeaders(options);
 
   try {
     const response = await fetch(`${BASE_SERVER_URL}${endpoint}`, {
@@ -15,10 +27,7 @@ export async function apiFetch(endpoint, options = {}) {
       headers: requestHeaders
     });
 
-    if (response.status === 401 && endpoint !== "/login") {
-      clear_token();
-      window.location.hash = "#/login";
-    }
+    handleUnauthorized(response, endpoint);
 
     const contentType = response.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
@@ -35,6 +44,23 @@ export async function apiFetch(endpoint, options = {}) {
       }
     }
 
+  } catch (error) {
+    console.error("Network error:", error);
+    throw error;
+  }
+}
+
+export async function apiBlobFetch(endpoint) {
+  try {
+    const response = await fetch(`${BASE_SERVER_URL}${endpoint}`, {
+      method: "GET",
+      headers: createRequestHeaders(),
+    });
+    handleUnauthorized(response, endpoint);
+    if (!response.ok) {
+      throw new Error(`Picture request failed with status ${response.status}`);
+    }
+    return response.blob();
   } catch (error) {
     console.error("Network error:", error);
     throw error;

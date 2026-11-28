@@ -1,7 +1,86 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
+import get_profile from "../../api/requests/get_profile.js";
+import {
+  fetchProfilePicture,
+  removeProfilePicture,
+  uploadProfilePicture,
+} from "../../api/requests/pictures.js";
 
 const selectedSetting = ref("profile");
+const profile = ref(null);
+const pictureUrl = ref("");
+const busy = ref(false);
+const errorMessage = ref("");
+
+
+function fallbackColor(identity) {
+  let hash = 0;
+  for (const character of identity || "user") {
+    hash = (hash * 31 + character.codePointAt(0)) | 0;
+  }
+  return `hsl(${Math.abs(hash) % 360} 58% 42%)`;
+}
+
+function revokePictureUrl() {
+  if (pictureUrl.value) URL.revokeObjectURL(pictureUrl.value);
+  pictureUrl.value = "";
+}
+
+async function refreshPicture() {
+  revokePictureUrl();
+  if (!profile.value?.avatar_key) return;
+  try {
+    pictureUrl.value = URL.createObjectURL(await fetchProfilePicture(profile.value.id, profile.value.avatar_v));
+  } catch {
+    errorMessage.value = "Could not load the profile picture.";
+  }
+}
+
+async function loadProfile() {
+  const response = await get_profile();
+  if (response.raw.ok) {
+    profile.value = response.body.user;
+    await refreshPicture();
+  }
+}
+
+async function uploadPicture(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  busy.value = true;
+  errorMessage.value = "";
+  try {
+    const response = await uploadProfilePicture(file);
+    if (!response.raw.ok) throw new Error("Upload rejected");
+    profile.value = { ...profile.value, ...response.body };
+    await refreshPicture();
+  } catch {
+    errorMessage.value = "Could not upload the picture. Use a JPEG, PNG, or WebP image smaller than 5 MB.";
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function removePicture() {
+  busy.value = true;
+  errorMessage.value = "";
+  try {
+    const response = await removeProfilePicture();
+    if (!response.raw.ok) throw new Error("Removal failed");
+    profile.value.avatar_key = null;
+    profile.value.avatar_v += 1;
+    revokePictureUrl();
+  } catch {
+    errorMessage.value = "Could not remove the profile picture.";
+  } finally {
+    busy.value = false;
+  }
+}
+
+onMounted(loadProfile);
+onUnmounted(revokePictureUrl);
 </script>
 
 <template>
@@ -76,7 +155,24 @@ const selectedSetting = ref("profile");
 					</div>
 				</template>
 				<template v-else-if="selectedSetting === 'profile'">
-					<p>profile settings</p>
+					<div class="main-settings profile-settings">
+						<h2>Profile picture</h2>
+						<div
+							class="avatar-preview"
+							:style="{ backgroundColor: fallbackColor(profile?.id) }"
+							:aria-label="profile?.avatar_key ? 'Profile picture' : `Profile picture fallback for ${profile?.display_name || 'user'}`"
+							role="img"
+						>
+							<img v-if="pictureUrl" :src="pictureUrl" alt="" />
+							<span v-else>{{ Array.from(profile?.display_name || profile?.username || 'U')[0]?.toLocaleUpperCase() }}</span>
+						</div>
+						<label class="picture-upload">
+							Upload picture
+							<input type="file" accept="image/jpeg,image/png,image/webp" :disabled="busy" @change="uploadPicture" />
+						</label>
+						<button v-if="profile?.avatar_key" type="button" :disabled="busy" @click="removePicture">Remove picture</button>
+						<p v-if="errorMessage" class="picture-error" role="alert">{{ errorMessage }}</p>
+					</div>
 				</template>
 			</div>
 		</div>
@@ -162,6 +258,52 @@ const selectedSetting = ref("profile");
 
 .settings input[type="checkbox"] {
   margin-right: 10px;
+}
+
+.profile-settings {
+  gap: 12px;
+  color: var(--theme-white);
+}
+
+.avatar-preview {
+  display: grid;
+  width: 120px;
+  height: 120px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: white;
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picture-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 2px solid var(--theme-primary);
+  border-radius: var(--theme-round-edges);
+  color: var(--theme-white);
+  cursor: pointer;
+}
+
+.picture-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.picture-error {
+  color: #ffb4b4;
 }
 
 @keyframes slide {
