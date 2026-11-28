@@ -1,8 +1,9 @@
 import { apiBlobFetch, apiFetch } from "../client.js";
+import { preparePicture } from "../../util/pictureUpload.js";
 
-function upload(endpoint, file) {
+async function upload(endpoint, file) {
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", await preparePicture(file));
   return apiFetch(endpoint, { method: "POST", body: form });
 }
 

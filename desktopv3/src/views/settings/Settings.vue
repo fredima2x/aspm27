@@ -57,7 +57,7 @@ async function uploadPicture(event) {
     profile.value = { ...profile.value, ...response.body };
     await refreshPicture();
   } catch {
-    errorMessage.value = "Could not upload the picture. Use a JPEG, PNG, or WebP image smaller than 5 MB.";
+    errorMessage.value = "Could not upload the picture. Try a JPEG, PNG, or WebP image.";
   } finally {
     busy.value = false;
   }

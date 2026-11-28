@@ -81,7 +81,7 @@ async function uploadPicture(event) {
     if (!response.raw.ok) throw new Error("Upload rejected");
     emit("picture-updated", response.body);
   } catch {
-    pictureError.value = "Could not upload the picture. Use a JPEG, PNG, or WebP image smaller than 5 MB.";
+    pictureError.value = "Could not upload the picture. Try a JPEG, PNG, or WebP image.";
   } finally {
     pictureBusy.value = false;
   }
