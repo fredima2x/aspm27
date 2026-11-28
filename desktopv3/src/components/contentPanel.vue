@@ -16,6 +16,8 @@ const props = defineProps({
   selected_chat_id: String,
 });
 
+const emit = defineEmits(["back"]);
+
 let interval;
 
 onMounted(async () => {
@@ -112,6 +114,9 @@ async function get_message_owner(id) {
 
     <div class="message-panel widget">
       <template v-if="selected_chat_id">
+        <button class="back-to-chats" type="button" @click="emit('back')">
+          <span aria-hidden="true">‹</span> Chats
+        </button>
         <div class="message-list" ref="message_list">
           <Message
             v-for="(message, index) in messages"
@@ -202,11 +207,15 @@ async function get_message_owner(id) {
   border-radius: 10px;
 }
 
+.back-to-chats {
+  display: none;
+}
+
 .message-input {
   display: flex;
   flex-shrink: 0;
   gap: 10px;
-  padding-top: 10px;
+  padding: 10px 0 max(0px, env(safe-area-inset-bottom, 0px));
   border-top: 3px solid var(--theme-primary);
 }
 
@@ -235,9 +244,28 @@ async function get_message_owner(id) {
   justify-content: center;
 }
 
-@media (max-width: 500px) {
+@media (max-width: 600px) {
   .content-panel {
     grid-column: 1;
+  }
+
+  .message-input {
+    padding-bottom: 0;
+  }
+
+  .back-to-chats {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 12px;
+    margin: 0 0 8px;
+  }
+
+  .back-to-chats span {
+    font-size: 1.5rem;
+    line-height: 1;
   }
 }
 

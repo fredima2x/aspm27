@@ -1,8 +1,21 @@
 {
   "name": "ASPM27",
+  "short_name": "ASPM27",
+  "description": "ASPM27 chat",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#00db7c",
+  "background_color": "#141414",
   "icons": [
     {
-      "src": "icon.png",
+      "src": "/app-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/app-icon-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }
