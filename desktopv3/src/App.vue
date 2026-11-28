@@ -19,7 +19,6 @@ onMounted(() => {
   visualViewport?.addEventListener("resize", updateAppHeight);
   window.addEventListener("resize", updateAppHeight);
 
-  // Set selected chat on load
   const chats = get_cache("chats") || [];
   if (chats.length > 0) {
     selectedChatId.value = get_cache("lastSelectedChat") || chats[0].chatId;
@@ -34,16 +33,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <customHeader
-    :selected-chat-id="selectedChatId"
-    @chat_metadata="currentChatMetadata = $event"
-    name="content"
-  />
+  <customHeader name="content">
+    <router-view :selected-chat-id="selectedChatId" @chat_metadata="currentChatMetadata = $event" />
+  </customHeader>
 </template>
 
 <style>
 @import '/src/assets/styles/root.css';
-
 html, body, #app {
   margin: 0;
   padding: 0;
@@ -54,13 +50,11 @@ html, body, #app {
   gap: 10px;
   box-sizing: border-box;
 }
-
 #app {
   height: 100vh;
   height: var(--app-viewport-height, 100dvh);
   min-height: 0;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   display: flex;
   flex-direction: column;
 }
