@@ -38,10 +38,10 @@
 - Chat view owns a mobile list/conversation state and passes a close/back action to the conversation panel.
 - Sidebar emits its existing `select_chat` event; selection switches to the conversation on mobile.
 
-- [ ] Add a minimal test or testable verification for the list/conversation state behavior using the existing test setup; confirm selection opens conversation and back action returns to the list.
-- [ ] Run the targeted check and confirm it fails before implementation.
-- [ ] Implement mobile view switching and a labeled back-to-chats control; retain existing desktop grid behavior.
-- [ ] Verify the mobile state transitions and run `npm run build` from `desktopv3`.
+- [x] Add a minimal test or testable verification for the list/conversation state behavior using the existing test setup; confirm selection opens conversation and back action returns to the list.
+- [x] Run the targeted check and confirm it fails before implementation.
+- [x] Implement mobile view switching and a labeled back-to-chats control; retain existing desktop grid behavior.
+- [x] Verify the mobile state transitions and run `npm run build` from `desktopv3`.
 
 ### Task 2: iPhone viewport, safe areas, and touch behavior
 
@@ -55,10 +55,10 @@
 **Interfaces:**
 - Global viewport/safe-area variables and sizing rules are consumed by chat layout and composer styles.
 
-- [ ] Inspect and record current sizing and touch rules for app shell, chat list, composer, and dialogs.
-- [ ] Replace mobile-sensitive fixed viewport assumptions with dynamic viewport sizing and safe-area-aware padding; preserve scroll ownership and ensure the composer remains accessible when the keyboard opens.
-- [ ] Set mobile form controls to at least 16px font size and interactive targets to comfortable touch dimensions; add visible keyboard focus styles.
-- [ ] Run `npm run build` from `desktopv3` and inspect at narrow phone and desktop viewport widths.
+- [x] Inspect and record current sizing and touch rules for app shell, chat list, composer, and dialogs.
+- [x] Replace mobile-sensitive fixed viewport assumptions with dynamic viewport sizing and safe-area-aware padding; preserve scroll ownership and ensure the composer remains accessible when the keyboard opens.
+- [x] Set mobile form controls to at least 16px font size and interactive targets to comfortable touch dimensions; add visible keyboard focus styles.
+- [x] Run `npm run build` from `desktopv3` and inspect at narrow phone and desktop viewport widths.
 
 ### Task 3: iOS Home Screen metadata and icons
 
@@ -70,14 +70,14 @@
 **Interfaces:**
 - HTML links to the web manifest, Apple touch icon, and iOS web-app metadata; manifest declares app name, start URL, display mode, theme/background colors, and existing valid icon paths.
 
-- [ ] Add checks or a manual verification list for manifest JSON validity and existence of every referenced icon asset.
-- [ ] Implement complete metadata and create suitable project-owned icon asset(s); correct the existing malformed favicon link while editing HTML.
-- [ ] Validate manifest parsing, icon paths, and run `npm run build` from `desktopv3`.
+- [x] Add checks or a manual verification list for manifest JSON validity and existence of every referenced icon asset.
+- [x] Implement complete metadata and create suitable project-owned icon asset(s); correct the existing malformed favicon link while editing HTML.
+- [x] Validate manifest parsing, icon paths, and run `npm run build` from `desktopv3`.
 
 ### Task 4: Final responsive review
 
 **Files:**
 - Test: `desktopv3` build and relevant existing tests.
 
-- [ ] Run the project's available tests and `npm run build` from `desktopv3`.
-- [ ] Review the final diff for unchanged desktop/Tauri behavior, real icon paths, keyboard focus, and narrow-width navigation.
+- [x] Run the project's available tests and `npm run build` from `desktopv3`.
+- [x] Review the final diff for unchanged desktop/Tauri behavior, real icon paths, keyboard focus, and narrow-width navigation.

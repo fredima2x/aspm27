@@ -164,6 +164,43 @@ const selectedSetting = ref("profile");
   margin-right: 10px;
 }
 
+@media (max-width: 600px) {
+  .settings-widget {
+    width: calc(100% - 24px);
+    min-height: 0;
+    margin: 12px;
+    padding: 8px;
+    box-sizing: border-box;
+  }
+
+  .settings-container {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .side-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-right: 0;
+    border-bottom: 2px solid var(--theme-primary);
+    margin: 8px;
+    padding: 8px;
+  }
+
+  .side-bar-option {
+    width: auto;
+    min-height: 44px;
+  }
+
+  .side-bar-label {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @keyframes slide {
 	from {
 		opacity: 0;

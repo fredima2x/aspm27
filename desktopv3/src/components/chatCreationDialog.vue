@@ -59,20 +59,22 @@ function handle_input() {
 
   textarea {
     height: 100px;
-    width: 300px;
+    width: min(300px, 100%);
     resize: none;
   }
 
   .backdrop {
     backdrop-filter: blur(7px);
-    top: 0;
-    bottom: 0;
-    right: 0;
-    left: 0;
-    height: 100%;
     position: fixed;
-    align-content: center;
-    justify-items: center;
+    inset: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    overflow-y: auto;
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+      max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     z-index: 10;
   }
 
@@ -82,6 +84,8 @@ function handle_input() {
     padding: 10px;
     box-shadow: 0 0 5px var(--theme-light-gray);
     position: relative;
+    width: min(100%, 340px);
+    box-sizing: border-box;
   }
 
   .close-button {

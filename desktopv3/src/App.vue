@@ -1,8 +1,28 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import customHeader from './components/customHeader.vue';
 
 const currentChatMetadata = ref(null);
+let visualViewport;
+
+function updateAppHeight() {
+    if (visualViewport) {
+        document.documentElement.style.setProperty("--app-viewport-height", `${visualViewport.height}px`);
+    }
+}
+
+onMounted(() => {
+    visualViewport = window.visualViewport;
+    updateAppHeight();
+    visualViewport?.addEventListener("resize", updateAppHeight);
+    window.addEventListener("resize", updateAppHeight);
+});
+
+onUnmounted(() => {
+    visualViewport?.removeEventListener("resize", updateAppHeight);
+    window.removeEventListener("resize", updateAppHeight);
+    document.documentElement.style.removeProperty("--app-viewport-height");
+});
 </script>
 
 <template>
@@ -31,7 +51,11 @@ body,
 }
 
 #app {
-    min-height: 100vh;
+    height: 100vh;
+    height: var(--app-viewport-height, 100dvh);
+    min-height: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     display: flex;
     flex-direction: column;
 }

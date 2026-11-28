@@ -146,11 +146,13 @@ async function deleteChat(chat) {
           @create="createChat($event.chatName, $event.chatDesc)"
         />
         <div class="add-chat-button-wrapper">
-          <div
+          <button
             class="add-chat-button"
+            type="button"
+            aria-label="Create chat"
             @click="openChatCreationDialog">
-            <p>+</p>
-          </div>
+            <span aria-hidden="true">+</span>
+          </button>
         </div>
       </div>
     </div>
@@ -226,8 +228,10 @@ async function deleteChat(chat) {
 
 .add-chat-button {
   border-radius: 50%;
-  width: 4em;
-  height: 4em;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  margin: 0;
   background-color: var(--theme-light-gray);
   display: flex;
   align-items: center;
@@ -236,8 +240,9 @@ async function deleteChat(chat) {
   animation: fadeInTop 0.5s ease-in-out;
 }
 
-.add-chat-button p {
-  font-size: 4em;
+.add-chat-button span {
+  font-size: 2.5rem;
+  line-height: 1;
 }
 
 .chats-placeholder-text-wrapper {
@@ -254,9 +259,5 @@ async function deleteChat(chat) {
   font-size: 0.9em;
 }
 
-@media (max-width: 500px) {
-  .sidebar {
-    display: none;
-  }
-}
+
 </style>
