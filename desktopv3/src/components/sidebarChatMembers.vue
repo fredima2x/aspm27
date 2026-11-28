@@ -113,7 +113,7 @@ watch(() => props.chatId, () => { loadMembers(); }, { immediate: true });
           <button
             type="button"
             @click="removeMember(member.id)"
-            aria-label={`Remove ${member.username} from chat`}
+            :aria-label="`Remove ${member.username} from chat`"
             class="remove-btn"
           >
             Remove
