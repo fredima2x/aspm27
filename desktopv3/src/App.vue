@@ -1,10 +1,16 @@
 <script setup>
+import { ref } from "vue";
 import customHeader from './components/customHeader.vue';
+
+const currentChatMetadata = ref(null);
 </script>
 
 <template>
-    <customHeader />
-    <router-view/>
+    <customHeader
+      :chat-name="currentChatMetadata?.chatName || ''"
+      :chat-desc="currentChatMetadata?.chatDesc || ''"
+    />
+    <router-view @chat_metadata="currentChatMetadata = $event" />
 </template>
 
 <style>

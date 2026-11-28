@@ -9,6 +9,7 @@ import { delete_chat } from "../api/requests/delete_chat.js";
 import { create_chat } from "../api/requests/create_chat.js";
 import { update_chat } from "../api/requests/update_chat.js";
 import { generateUuid } from "../api/client.js";
+import { getChatMetadata } from "../util/chatMetadata.js";
 
 const chat1 = new Chat(generateUuid(), "test", "test chat");
 const chats = ref([chat1]);
@@ -19,13 +20,12 @@ const props = defineProps({
   current_user_id: String,
 });
 
-const emit = defineEmits([
-  "select_chat"
-]);
+const emit = defineEmits(["select_chat", "chat_metadata"]);
 
 onMounted(async () => {
-  chats.value = get_cache("chats");
-  selectedChatId.value = get_cache('lastSelectedChat') ? get_cache('lastSelectedChat') : '';
+  chats.value = get_cache("chats") || [];
+  selectedChatId.value = get_cache("lastSelectedChat") || "";
+  emitSelectedChatMetadata();
   console.debug("Getting Chats FROM cache", chats.value);
   setInterval(async () => { await updateChat() }, 5000);
 });
@@ -43,17 +43,24 @@ async function updateChat() {
       : [];
 
     set_cache("chats", chats.value);
+    emitSelectedChatMetadata();
   } catch (error) {
     console.error("Failed to load chats", error);
 
-    chats.value = get_cache("chats"); 
+    chats.value = get_cache("chats") || [];
+    emitSelectedChatMetadata();
   }
 }
 
+function emitSelectedChatMetadata() {
+  emit("chat_metadata", getChatMetadata(chats.value, selectedChatId.value));
+}
+
 function chooseChat(chatId) {
-  selectedChatId.value = chatId ? chatId : get_cache('lastSelectedChat');
+  selectedChatId.value = chatId || "";
   set_cache("lastSelectedChat", selectedChatId.value);
-  emit("select_chat", chatId)
+  emit("select_chat", selectedChatId.value);
+  emitSelectedChatMetadata();
 }
 
 function openChatCreationDialog() {
